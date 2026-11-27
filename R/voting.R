@@ -39,14 +39,16 @@ voting <- function(voters,
                      voters,
                      FUN = function(x,y){(x - y)^2})
   tol <- array(epsilon, dim(spat_comp))
+  ## One valence weight per voter (columns), constant across candidates (rows)
+  gamma_mat <- matrix(gamma_val, nrow = dim(spat_comp)[1], ncol = length(gamma_val), byrow = TRUE)
   if(!strategic){
     cand_utils <- gamma_rank * ifelse(nominated$rank > 0, 1/sqrt(nominated$rank), 0) +
-      array(gamma_val, dim(spat_comp)) * nominated$val - 
+      gamma_mat * nominated$val -
       ifelse(spat_comp <= tol, spat_comp, Inf) - 
       ifelse(nominated$rank > 0, 0, Inf)
   } else {
     cand_utils <- gamma_rank * ifelse(nominated$rank > 0, 1/sqrt(nominated$rank), 0) + 
-      array(gamma_val, dim(spat_comp)) * nominated$val - 
+      gamma_mat * nominated$val -
       ifelse(spat_comp <= tol, spat_comp, Inf) - 
       ifelse(nominated$rank > 0, 0, Inf)
     n_unviable <- length(cand_utils[nominated$safe_party==0,])

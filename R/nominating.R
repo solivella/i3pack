@@ -34,7 +34,7 @@ nominating <- function(parties, #vector of party positions
                                       list = ifelse(lid, 1, x),
                                       party = ifelse(is.null(pid), x, pid))
                     if(rank_c){
-                      res$rank <- order(abs(party_pos[x] - res$pos))
+                      res$rank <- rank(abs(party_pos[x] - res$pos))
                     }
                     return(res)
                   } else {

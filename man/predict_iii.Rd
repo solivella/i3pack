@@ -13,7 +13,10 @@ predict_iii(
 }
 \arguments{
 \item{data}{A data.frame containing the following variables: \code{ballot_type} (factor),
-\code{pool_level} (factor), \code{votes_per_voter} (factor), \code{M} (numeric), \code{threshold} (numeric), and \code{formula} (factor). See \code{\link[=simulate_election]{simulate_election()}} for more details.}
+\code{pool_level} (factor), \code{votes_per_voter} (factor), \code{M} (numeric), \code{threshold} (numeric), and \code{formula} (factor). See \code{\link[=simulate_election]{simulate_election()}} for more details.
+Accepted values of \code{votes_per_voter} are \code{"totalSeats"}, \code{"totalCandidates"}, \code{"lessThanSeats"}, and \code{"One"}.
+Accepted values of \code{formula} are \code{"plurality"}, \code{"abs majority"}, \code{"dhondt"}, \code{"hare"}, \code{"droop"}, \code{"imperiali"},
+\code{"saintelague"}, \code{"modsaintelague"}, \code{"hagenbachbischoff"}, and \code{"fortified_pr"}.}
 
 \item{score}{Character string indicating type of score to predict; one of \code{TDE} (default) or \code{AP}.}
 

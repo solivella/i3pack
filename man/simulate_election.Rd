@@ -91,7 +91,7 @@ simulate_election(
 
 \item{multiplier}{Numeric factor by which to multiply the votes cast by voters with the same ideological position; defaults to 1.}
 
-\item{system_name}{Character name of electoral system used, one of 'AV', 'BC', 'STV', 'MNTV', 'LV', 'PR', or 'SMDP'}
+\item{system_name}{Character name of electoral system used, one of 'AV', 'STV', 'MNTV', 'LV', 'PR', or 'SMDP'}
 
 \item{...}{Additional arguments passed to \code{elec_fun_name}.}
 }

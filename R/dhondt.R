@@ -8,7 +8,8 @@
 #' successively by 1, 2, 3, 4, 5, and so on (until m). Seats are then awarded 
 #' sequentially starting with the party that enjoys the largest quotient 
 #' until no more seats are available.
-#' 
+#'
+#' @return For all PR formulas, a vector of seats awarded to each candidate.
 #' @export
 #'
 #' @examples 

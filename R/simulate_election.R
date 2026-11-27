@@ -31,7 +31,7 @@
 #' @param seed Random number generator seed; defaults to 123.
 #' @param elec_results_only Boolean: Should function return ancillary information on election, or just election results? Defaults to `FALSE`.
 #' @param multiplier Numeric factor by which to multiply the votes cast by voters with the same ideological position; defaults to 1. 
-#' @param system_name Character name of electoral system used, one of 'AV', 'BC', 'STV', 'MNTV', 'LV', 'PR', or 'SMDP'
+#' @param system_name Character name of electoral system used, one of 'AV', 'STV', 'MNTV', 'LV', 'PR', or 'SMDP'
 #' @param ... Additional arguments passed to `elec_fun_name`.
 #' 
 #'
@@ -179,6 +179,8 @@ simulate_election <- function(voters = NULL,
   ## Sample ≠ gammas values for all voters
   if(is.null(gamma_val)){
     gamma_val <- sample(c(1, 5, 10), nvoters, replace=TRUE) 
+  } else if(length(gamma_val) == 1){
+    gamma_val <- rep(gamma_val, length(voters))
   }
   
   
@@ -199,7 +201,7 @@ simulate_election <- function(voters = NULL,
                            strategic = FALSE,
                            strategic_error = 0,
                            who_ranks = who_ranks,
-                           gamma_val = gamma_val, 
+                           gamma_val = gamma_val[polled_votes], 
                            gamma_rank = 0, 
                            elec_fun_name = elec_fun_name,
                            ballot_type = ballot_type,
@@ -421,7 +423,7 @@ simulate_election <- function(voters = NULL,
   }
   
   ## Tally the votes by candidate
-  if(elec_fun_name %in% c('a_v', 'stv', 'bc')){
+  if(elec_fun_name %in% c('a_v', 'stv')){
     cand_votes <- table(votes[1, ])  
   }else if(two_round){
     cand_votes <- cand_votes_fr
@@ -446,7 +448,7 @@ simulate_election <- function(voters = NULL,
                                                cand_over <- (x$votes >= quota)
                                                n_over <- sum(cand_over)
                                                x$rank[cand_over][order(x[cand_over,]$votes, decreasing = TRUE)] <- 1:n_over
-                                               x$rank[!cand_over] <- x$rank[!cand_over] + n_over
+                                               x$rank[!cand_over] <- rank(x$rank[!cand_over], ties.method = "min") + n_over
                                              }
                                            }
                                            if((ballot_type == "open") & (elec_fun_name != "stv")){
@@ -472,8 +474,8 @@ simulate_election <- function(voters = NULL,
   
   
   ## Distribute seats at vote-pooling level
-  if(!(system_name %in% c('AV', 'BC', "STV", 'MNTV'))){
-    pooled_votes <- (pooled_votes + 1) * multiplier
+  if(!(system_name %in% c('AV', "STV", 'MNTV'))){
+    pooled_votes <- pooled_votes * multiplier
   }
   
   if((elec_fun_name == "plurality") & (M > 1) & (ballot_type == "closed") & two_round == FALSE){ ##PBV
@@ -504,10 +506,17 @@ simulate_election <- function(voters = NULL,
   
   
   ## Elect candidates
-  ranked_by_pl <- ranked_by_pl %>%
-    group_by(!!sym(pool_level)) %>%
-    mutate(winner = ifelse((.data$rank <= .data$seats)&(.data$rank > 0), 1, 0)) %>%
-    ungroup() 
+  if(pool_level %in% 'candidate'){
+    ranked_by_pl <- ranked_by_pl %>%
+      group_by(!!sym(pool_level)) %>%
+      mutate(winner = ifelse((.data$seats > 0) & (.data$rank > 0), 1, 0)) %>%
+      ungroup()
+  } else {
+    ranked_by_pl <- ranked_by_pl %>%
+      group_by(!!sym(pool_level)) %>%
+      mutate(winner = ifelse((.data$rank <= .data$seats) & (.data$rank > 0), 1, 0)) %>%
+      ungroup()
+  }
   # If two_round == TRUE and M > 1
   if(two_round == TRUE &  M > 1){
     ranked_by_pl[,pool_level] <- as.factor(as.character(ranked_by_pl[,pool_level]))  
@@ -519,41 +528,41 @@ simulate_election <- function(voters = NULL,
     if(lists_per_party > 1){
       res_by_party_list <- ranked_by_pl %>%
         group_by(.data$party, .data$party_list) %>%
-        summarise(
-          across(c(.data$votes, .data$seats), ~ max(.x, na.rm = TRUE)),
-          .groups = "drop")
+        summarise(votes = sum(.data$votes),
+                  seats = max(.data$seats, na.rm = TRUE),
+                  .groups = "drop")
       res_by_party <- res_by_party_list %>% 
         group_by(.data$party) %>%
         summarise(
-          across(c(.data$all_votes, .data$all_seats), ~ sum(.x)),
+          across(all_of(c("votes", "seats")), ~ sum(.x)),
           .groups = "drop")      
-      res_by_party$all_votes[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
-      res_by_party$all_seats[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
+      res_by_party$votes[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
+      res_by_party$seats[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
     } else if(system_name %in% c('STV', 'MNTV', 'SNTV', 'LV') | (two_round == TRUE & M > 1)){
       res_by_party <- ranked_by_pl %>% 
         group_by(.data$party) %>%
         summarise(
-          across(c(.data$ll_votes, .data$all_seats), ~ sum(.x)),
+          across(all_of(c("votes", "seats")), ~ sum(.x)),
           .groups = "drop")         
-      res_by_party$all_votes[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
-      res_by_party$all_seats[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
+      res_by_party$votes[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
+      res_by_party$seats[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
       
     } else{
       res_by_party <- ranked_by_pl %>% 
         group_by(.data$party) %>%
-        summarise(all_votes = sum(.data$votes),
-                  all_seats = max(.data$seats),
+        summarise(votes = sum(.data$votes),
+                  seats = max(.data$seats),
                   .groups = "drop") 
-      res_by_party$all_votes[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
-      res_by_party$all_seats[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
+      res_by_party$votes[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
+      res_by_party$seats[!(res_by_party$party %in% as.numeric(as.character(safe_parties)))] <- NA 
     }
     
-    res_by_party$all_votes <- (res_by_party$all_votes + 1) * multiplier
+    res_by_party$votes <- res_by_party$votes * multiplier
     
-    lsq_res <- lsq(res_by_party$all_votes[!is.na(res_by_party$all_votes)],
-                   res_by_party$all_seats[!is.na(res_by_party$all_seats)])
-    enp_v_res <- 1/sum(((res_by_party$all_votes[!is.na(res_by_party$all_votes)])/sum(res_by_party$all_votes[!is.na(res_by_party$all_votes)]))^2)
-    enp_s_res <- 1/sum(((res_by_party$all_seats[!is.na(res_by_party$all_seats)])/sum(res_by_party$all_seats[!is.na(res_by_party$all_seats)]))^2)
+    lsq_res <- lsq(res_by_party$votes[!is.na(res_by_party$votes)],
+                   res_by_party$seats[!is.na(res_by_party$seats)])
+    enp_v_res <- 1/sum(((res_by_party$votes[!is.na(res_by_party$votes)])/sum(res_by_party$votes[!is.na(res_by_party$votes)]))^2)
+    enp_s_res <- 1/sum(((res_by_party$seats[!is.na(res_by_party$seats)])/sum(res_by_party$seats[!is.na(res_by_party$seats)]))^2)
     
     
     just_win <- dplyr::filter(ranked_by_pl, .data$winner == 1)
@@ -562,7 +571,7 @@ simulate_election <- function(voters = NULL,
     spat_comp <- outer(just_win$pos,
                        voters,
                        FUN = function(x,y){(x - y)^2})
-    elec_utils <- apply( array(gamma_val, dim(spat_comp)) * just_win$val - spat_comp, 2, max, na.rm=TRUE)
+    elec_utils <- apply(matrix(gamma_val, nrow = dim(spat_comp)[1], ncol = length(gamma_val), byrow = TRUE) * just_win$val - spat_comp, 2, max, na.rm=TRUE)
     
     
     ## Compute and return QIs
@@ -578,9 +587,9 @@ simulate_election <- function(voters = NULL,
     ## Form df of party information
     names(parties) <- paste0("Loc",1:nparties)
     party_vote <- array(NA, nparties, dimnames = list(paste0("Votes", 1:nparties)))
-    party_vote[sel_parties[res_by_party$party]] <- res_by_party$all_votes
+    party_vote[sel_parties[res_by_party$party]] <- res_by_party$votes
     party_seat <- array(NA, nparties, dimnames = list(paste0("Seats", 1:nparties)))
-    party_seat[sel_parties[res_by_party$party]] <- res_by_party$all_seats
+    party_seat[sel_parties[res_by_party$party]] <- res_by_party$seats
     party_df <- as.data.frame(c(as.list(parties),
                                 as.list(party_vote),
                                 as.list(party_seat)))

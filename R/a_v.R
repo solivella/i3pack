@@ -6,9 +6,7 @@
 #' @param v Matrix with candidates/parties (the interpretation depends
 #' on the function) in the columns. Each cell has the number of votes cast for
 #' each candidate/party. For AV and STV, the matrix should have ranked votes, 
-#' with each voter in a separate row and each candidate in a separate column. 
-#' For Borda Count, the matrix should have ranks in the rows and voters in the columns, 
-#' with each cell containing the candidate ID (numeric or character). 
+#' with each voter in a separate row and each candidate in a separate column.
 #' @param ... Additional optional arguments (currently ignored).
 #'
 #' @section Details: The a_v function is used in single member districts and lets 
